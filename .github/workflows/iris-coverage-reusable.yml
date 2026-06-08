@@ -1,0 +1,67 @@
+name: Iris Coverage Reusable
+
+on:
+  workflow_call:
+    inputs:
+      head_artifacts_path:
+        description: Path to head coverage artifacts directory.
+        required: false
+        default: .iris-artifacts/head
+        type: string
+      base_artifacts_path:
+        description: Path to base coverage artifacts directory.
+        required: false
+        default: .iris-artifacts/base
+        type: string
+      changed_files_path:
+        description: Optional path to a text file with changed files.
+        required: false
+        default: changed-files.txt
+        type: string
+    outputs:
+      gate:
+        description: pass, warn or fail
+        value: ${{ jobs.evaluate.outputs.gate }}
+      reason:
+        description: gate evaluation reason
+        value: ${{ jobs.evaluate.outputs.reason }}
+      coverage:
+        description: head coverage percentage
+        value: ${{ jobs.evaluate.outputs.coverage }}
+      delta:
+        description: coverage delta against base branch
+        value: ${{ jobs.evaluate.outputs.delta }}
+      format:
+        description: detected coverage format
+        value: ${{ jobs.evaluate.outputs.format }}
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    outputs:
+      gate: ${{ steps.eval.outputs.gate }}
+      reason: ${{ steps.eval.outputs.reason }}
+      coverage: ${{ steps.eval.outputs.coverage }}
+      delta: ${{ steps.eval.outputs.delta }}
+      format: ${{ steps.eval.outputs.format }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Evaluate coverage gate
+        id: eval
+        shell: bash
+        env:
+          HEAD_ARTIFACTS_PATH: ${{ inputs.head_artifacts_path }}
+          BASE_ARTIFACTS_PATH: ${{ inputs.base_artifacts_path }}
+          CHANGED_FILES_PATH: ${{ inputs.changed_files_path }}
+        run: |
+          python3 .github/scripts/iris_coverage_cli.py \
+            --config .github/iris-config.yml \
+            --head-path "$HEAD_ARTIFACTS_PATH" \
+            --base-path "$BASE_ARTIFACTS_PATH" \
+            --changed-files "$CHANGED_FILES_PATH" \
+            --github-output "$GITHUB_OUTPUT"

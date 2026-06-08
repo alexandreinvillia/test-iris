@@ -1,0 +1,6 @@
+{
+    "name": "agent-iris",
+    "source": ".",
+    "description": "Validate agent iris on local environment",
+    "version": "2.0.1"
+}
